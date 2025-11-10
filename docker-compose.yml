@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # CLI Service
+  batch-resizer-cli:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: "2.0.0"
+    image: batch-image-resizer:latest
+    container_name: batch-resizer-cli
+    volumes:
+      - ./input:/data/input:ro
+      - ./output:/data/output:rw
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: >
+      resize
+      /data/input
+      /data/output
+      --width 1200
+      --quality 90
+      --format JPEG
+    restart: on-failure
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - resizer-network
+
+  # Development Service (with GUI support)
+  batch-resizer-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+      args:
+        VERSION: "2.0.0-dev"
+    image: batch-image-resizer:dev
+    container_name: batch-resizer-dev
+    volumes:
+      - ./src:/app/src:rw
+      - ./tests:/app/tests:rw
+      - ./input:/data/input:ro
+      - ./output:/data/output:rw
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DISPLAY=${DISPLAY:-:0}
+    working_dir: /app
+    command: bash
+    stdin_open: true
+    tty: true
+    networks:
+      - resizer-network
+
+networks:
+  resizer-network:
+    driver: bridge
+
+volumes:
+  input-data:
+    driver: local
+  output-data:
+    driver: local

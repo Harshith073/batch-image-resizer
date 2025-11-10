@@ -1,0 +1,40 @@
+# Development Dockerfile with additional tools
+FROM python:3.11-slim
+
+LABEL maintainer="Batch Image Resizer Contributors"
+LABEL description="Development environment for Batch Image Resizer"
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+# Install system dependencies including GUI support
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    libjpeg-dev \
+    zlib1g-dev \
+    libpng-dev \
+    libwebp-dev \
+    git \
+    vim \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create app directory
+WORKDIR /app
+
+# Copy application files
+COPY pyproject.toml ./
+COPY src/ src/
+
+# Install development dependencies
+RUN pip install --upgrade pip && \
+    pip install -e ".[dev]"
+
+# Create directories
+RUN mkdir -p /data/input /data/output
+
+# Default command
+CMD ["/bin/bash"]
